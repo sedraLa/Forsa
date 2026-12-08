@@ -16,9 +16,6 @@ class Company extends Model
         'description',
         'website',
         'city',
-        'verification_status',
-        'verified_at',
-        'verified_by',
     ];
 
     protected function casts(): array

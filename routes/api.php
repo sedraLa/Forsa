@@ -1,14 +1,32 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Candidate\CandidateProfileController;
+use App\Http\Controllers\Company\CompanyController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1/auth')->group(function () {
-    Route::post('register', [AuthController::class, 'register']);
-    Route::post('login', [AuthController::class, 'login']);
+Route::prefix('v1')->group(function () {
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::post('logout', [AuthController::class, 'logout']);
-        Route::get('me', [AuthController::class, 'me']);
+    Route::prefix('auth')->group(function () {
+        Route::post('register', [AuthController::class, 'register']);
+        Route::post('login', [AuthController::class, 'login']);
+
+        Route::middleware('auth:sanctum')->group(function () {
+            Route::post('logout', [AuthController::class, 'logout']);
+            Route::get('me', [AuthController::class, 'me']);
+        });
     });
+
+    Route::middleware(['auth:sanctum', 'role:candidate'])->group(function () {
+        Route::get('candidate/profile', [CandidateProfileController::class, 'show']);
+        Route::put('candidate/profile', [CandidateProfileController::class, 'update']);
+    });
+
+    Route::middleware(['auth:sanctum', 'role:company'])->group(function () {
+        Route::post('companies', [CompanyController::class, 'store']);
+        Route::get('companies', [CompanyController::class, 'index']);
+        Route::get('companies/{company}', [CompanyController::class, 'show']);
+        Route::put('companies/{company}', [CompanyController::class, 'update']);
+    });
+
 });
