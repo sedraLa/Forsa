@@ -13,19 +13,14 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class JobListing extends Model
 {
     protected $fillable = [
-        'company_id',
-        'created_by',
         'title',
-        'slug',
         'description',
         'city',
         'salary_min',
         'salary_max',
         'currency',
         'employment_type',
-        'status',
         'application_deadline',
-        'published_at',
     ];
 
     protected function casts(): array

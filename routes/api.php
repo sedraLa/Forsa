@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Candidate\CandidateProfileController;
 use App\Http\Controllers\Candidate\CandidateSkillController;
 use App\Http\Controllers\Company\CompanyController;
+use App\Http\Controllers\Company\JobListingController;
 use App\Http\Controllers\Skill\SkillListController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,16 @@ Route::prefix('v1')->group(function () {
         Route::get('companies', [CompanyController::class, 'index']);
         Route::get('companies/{company}', [CompanyController::class, 'show']);
         Route::put('companies/{company}', [CompanyController::class, 'update']);
+
+        Route::prefix('companies/{company}/jobs')->group(function () {
+            Route::get('', [JobListingController::class, 'index']);
+            Route::post('', [JobListingController::class, 'store']);
+            Route::get('{job}', [JobListingController::class, 'show']);
+            Route::put('{job}', [JobListingController::class, 'update']);
+            Route::delete('{job}', [JobListingController::class, 'destroy']);
+            Route::patch('{job}/publish', [JobListingController::class, 'publish']);
+            Route::patch('{job}/close', [JobListingController::class, 'close']);
+        });
     });
 
 });
