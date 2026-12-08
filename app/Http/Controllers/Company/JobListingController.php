@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Company;
 use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreJobListingRequest;
+use App\Http\Requests\SyncJobSkillsRequest;
 use App\Http\Requests\UpdateJobListingRequest;
 use App\Http\Resources\JobListingResource;
 use App\Models\Company;
@@ -19,13 +20,18 @@ class JobListingController extends Controller
         return Auth::user()->companies->contains($company);
     }
 
+    private function belongsTo(Company $company, JobListing $job): bool
+    {
+        return $job->company_id === $company->id;
+    }
+
     public function index(Company $company): JsonResponse
     {
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        $jobs = $company->jobListings()->latest()->paginate(15);
+        $jobs = $company->jobListings()->with('skills')->latest()->paginate(15);
 
         return response()->json(JobListingResource::collection($jobs)->response()->getData(true));
     }
@@ -36,13 +42,14 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        $job = new \App\Models\JobListing(array_merge($request->validated(), [
+        $job = new JobListing(array_merge($request->validated(), [
             'status' => JobStatus::Draft,
         ]));
         $job->company_id = $company->id;
         $job->created_by = Auth::id();
         $job->save();
         $job->refresh();
+        $job->load('skills');
 
         return response()->json([
             'message' => 'تم إنشاء الوظيفة بنجاح.',
@@ -56,9 +63,11 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        if ($job->company_id !== $company->id) {
+        if (! $this->belongsTo($company, $job)) {
             return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
         }
+
+        $job->load('skills');
 
         return response()->json(['job' => new JobListingResource($job)]);
     }
@@ -69,11 +78,12 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        if ($job->company_id !== $company->id) {
+        if (! $this->belongsTo($company, $job)) {
             return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
         }
 
         $job->update($request->validated());
+        $job->load('skills');
 
         return response()->json([
             'message' => 'تم تحديث الوظيفة بنجاح.',
@@ -87,7 +97,7 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        if ($job->company_id !== $company->id) {
+        if (! $this->belongsTo($company, $job)) {
             return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
         }
 
@@ -102,7 +112,7 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        if ($job->company_id !== $company->id) {
+        if (! $this->belongsTo($company, $job)) {
             return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
         }
 
@@ -117,6 +127,7 @@ class JobListingController extends Controller
         $job->status = JobStatus::Published;
         $job->published_at = now();
         $job->save();
+        $job->load('skills');
 
         return response()->json([
             'message' => 'تم نشر الوظيفة بنجاح.',
@@ -130,7 +141,7 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        if ($job->company_id !== $company->id) {
+        if (! $this->belongsTo($company, $job)) {
             return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
         }
 
@@ -140,9 +151,29 @@ class JobListingController extends Controller
 
         $job->status = JobStatus::Closed;
         $job->save();
+        $job->load('skills');
 
         return response()->json([
             'message' => 'تم إغلاق الوظيفة بنجاح.',
+            'job'     => new JobListingResource($job),
+        ]);
+    }
+
+    public function syncSkills(SyncJobSkillsRequest $request, Company $company, JobListing $job): JsonResponse
+    {
+        if (! $this->memberOf($company)) {
+            return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
+        }
+
+        if (! $this->belongsTo($company, $job)) {
+            return response()->json(['message' => 'هذه الوظيفة لا تنتمي إلى هذه الشركة.'], 403);
+        }
+
+        $job->skills()->sync($request->input('skills', []));
+        $job->load('skills');
+
+        return response()->json([
+            'message' => 'تم تحديث مهارات الوظيفة بنجاح.',
             'job'     => new JobListingResource($job),
         ]);
     }

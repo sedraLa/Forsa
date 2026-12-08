@@ -53,6 +53,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('{job}', [JobListingController::class, 'destroy']);
             Route::patch('{job}/publish', [JobListingController::class, 'publish']);
             Route::patch('{job}/close', [JobListingController::class, 'close']);
+            Route::put('{job}/skills', [JobListingController::class, 'syncSkills']);
         });
     });
 
