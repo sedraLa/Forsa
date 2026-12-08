@@ -10,6 +10,7 @@ use App\Http\Requests\UpdateJobListingRequest;
 use App\Http\Resources\JobListingResource;
 use App\Models\Company;
 use App\Models\JobListing;
+use App\Scopes\PublicJobScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -31,7 +32,7 @@ class JobListingController extends Controller
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
 
-        $jobs = $company->jobListings()->with('skills')->latest()->paginate(15);
+        $jobs = $company->jobListings()->withoutGlobalScope(PublicJobScope::class)->with('skills')->latest()->paginate(15);
 
         return response()->json(JobListingResource::collection($jobs)->response()->getData(true));
     }
@@ -57,8 +58,10 @@ class JobListingController extends Controller
         ], 201);
     }
 
-    public function show(Company $company, JobListing $job): JsonResponse
+    public function show(Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
@@ -72,8 +75,10 @@ class JobListingController extends Controller
         return response()->json(['job' => new JobListingResource($job)]);
     }
 
-    public function update(UpdateJobListingRequest $request, Company $company, JobListing $job): JsonResponse
+    public function update(UpdateJobListingRequest $request, Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
@@ -91,8 +96,10 @@ class JobListingController extends Controller
         ]);
     }
 
-    public function destroy(Company $company, JobListing $job): JsonResponse
+    public function destroy(Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
@@ -106,8 +113,10 @@ class JobListingController extends Controller
         return response()->json(['message' => 'تم حذف الوظيفة بنجاح.']);
     }
 
-    public function publish(Company $company, JobListing $job): JsonResponse
+    public function publish(Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
@@ -135,8 +144,10 @@ class JobListingController extends Controller
         ]);
     }
 
-    public function close(Company $company, JobListing $job): JsonResponse
+    public function close(Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }
@@ -159,8 +170,10 @@ class JobListingController extends Controller
         ]);
     }
 
-    public function syncSkills(SyncJobSkillsRequest $request, Company $company, JobListing $job): JsonResponse
+    public function syncSkills(SyncJobSkillsRequest $request, Company $company, int $jobId): JsonResponse
     {
+        $job = JobListing::withoutGlobalScope(PublicJobScope::class)->findOrFail($jobId);
+
         if (! $this->memberOf($company)) {
             return response()->json(['message' => 'ليس لديك صلاحية للوصول إلى هذه الشركة.'], 403);
         }

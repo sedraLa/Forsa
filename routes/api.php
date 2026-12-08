@@ -6,10 +6,14 @@ use App\Http\Controllers\Candidate\CandidateProfileController;
 use App\Http\Controllers\Candidate\CandidateSkillController;
 use App\Http\Controllers\Company\CompanyController;
 use App\Http\Controllers\Company\JobListingController;
+use App\Http\Controllers\Public\PublicJobController;
 use App\Http\Controllers\Skill\SkillListController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+
+    Route::get('jobs', [PublicJobController::class, 'index']);
+    Route::get('jobs/{slug}', [PublicJobController::class, 'show']);
 
     Route::prefix('auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);

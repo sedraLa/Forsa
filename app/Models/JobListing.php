@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\EmploymentType;
 use App\Enums\JobStatus;
+use App\Scopes\PublicJobScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,13 +25,18 @@ class JobListing extends Model
         'application_deadline',
     ];
 
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new PublicJobScope());
+    }
+
     protected function casts(): array
     {
         return [
-            'employment_type' => EmploymentType::class,
-            'status' => JobStatus::class,
+            'employment_type'      => EmploymentType::class,
+            'status'               => JobStatus::class,
             'application_deadline' => 'datetime',
-            'published_at' => 'datetime',
+            'published_at'         => 'datetime',
         ];
     }
 
@@ -57,5 +64,50 @@ class JobListing extends Model
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function scopeForCity(Builder $query, ?string $city): Builder
+    {
+        return $city ? $query->where('city', 'like', '%' . $city . '%') : $query;
+    }
+
+    public function scopeForEmploymentType(Builder $query, ?string $type): Builder
+    {
+        return $type ? $query->where('employment_type', $type) : $query;
+    }
+
+    public function scopeForSalaryMin(Builder $query, ?int $min): Builder
+    {
+        return $min !== null ? $query->where('salary_min', '>=', $min) : $query;
+    }
+
+    public function scopeForSalaryMax(Builder $query, ?int $max): Builder
+    {
+        return $max !== null ? $query->where('salary_max', '<=', $max) : $query;
+    }
+
+    public function scopeForSkills(Builder $query, ?array $skillIds): Builder
+    {
+        if (empty($skillIds)) {
+            return $query;
+        }
+
+        foreach ($skillIds as $skillId) {
+            $query->whereHas('skills', fn(Builder $q) => $q->where('skills.id', $skillId));
+        }
+
+        return $query;
+    }
+
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        if (! $term) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($term) {
+            $q->where('title', 'like', '%' . $term . '%')
+                ->orWhere('description', 'like', '%' . $term . '%');
+        });
     }
 }

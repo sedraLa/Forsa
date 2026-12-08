@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\JobListing;
+use App\Scopes\PublicJobScope;
 use Illuminate\Support\Str;
 
 class JobListingObserver
@@ -18,7 +19,7 @@ class JobListingObserver
         $slug = $base;
         $i    = 1;
 
-        while (JobListing::where('slug', $slug)->exists()) {
+        while (JobListing::withoutGlobalScope(PublicJobScope::class)->where('slug', $slug)->exists()) {
             $slug = $base . '-' . $i;
             $i++;
         }
