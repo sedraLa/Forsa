@@ -3,11 +3,16 @@
 namespace App\Providers;
 
 use App\Contracts\FileScannerInterface;
+use App\Events\ApplicationCreated;
+use App\Events\ApplicationStatusChanged;
+use App\Listeners\SendApplicationStatusNotification;
+use App\Listeners\SendNewApplicationNotification;
 use App\Models\JobListing;
 use App\Observers\JobListingObserver;
 use App\Services\PdfFileScanner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JobListing::observe(JobListingObserver::class);
+
+        Event::listen(ApplicationCreated::class, SendNewApplicationNotification::class);
+        Event::listen(ApplicationStatusChanged::class, SendApplicationStatusNotification::class);
 
         RateLimiter::for('login', function (Request $request) {
             return Limit::perMinute(5)

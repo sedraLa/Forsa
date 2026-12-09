@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\ApplicationStatus;
+use App\Events\ApplicationCreated;
+use App\Events\ApplicationStatusChanged;
 use App\Exceptions\DuplicateApplicationException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\ActivityLog;
@@ -33,7 +35,14 @@ class ApplicationService
             $application->job_listing_id      = $job->id;
             $application->candidate_profile_id = $profile->id;
             $application->status               = ApplicationStatus::Submitted;
-            $application->save();
+
+            DB::transaction(function () use ($application, $job) {
+                $application->save();
+
+                DB::afterCommit(function () use ($application, $job) {
+                    ApplicationCreated::dispatch($application);
+                });
+            });
 
             return $application;
         } catch (UniqueConstraintViolationException) {
@@ -88,6 +97,10 @@ class ApplicationService
                 'old_values'   => ['status' => $current],
                 'new_values'   => ['status' => $new->value],
             ]);
+
+            DB::afterCommit(function () use ($application, $current, $new) {
+                ApplicationStatusChanged::dispatch($application, $current, $new->value);
+            });
         });
 
         return $application;
