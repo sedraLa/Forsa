@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Candidate\ApplicationController;
 use App\Http\Controllers\Candidate\CandidateProfileController;
 use App\Http\Controllers\Candidate\CandidateSkillController;
+use App\Http\Controllers\Company\CompanyApplicationController;
 use App\Http\Controllers\Company\CompanyController;
 use App\Http\Controllers\Company\JobListingController;
 use App\Http\Controllers\Public\PublicJobController;
@@ -63,6 +64,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('{job}/publish', [JobListingController::class, 'publish']);
             Route::patch('{job}/close', [JobListingController::class, 'close']);
             Route::put('{job}/skills', [JobListingController::class, 'syncSkills']);
+            Route::get('{job}/applications', [CompanyApplicationController::class, 'index']);
+            Route::get('{job}/applications/{application}', [CompanyApplicationController::class, 'show']);
+            Route::patch('{job}/applications/{application}/status', [CompanyApplicationController::class, 'updateStatus']);
         });
     });
 

@@ -3,13 +3,29 @@
 namespace App\Services;
 
 use App\Enums\ApplicationStatus;
+use App\Exceptions\DuplicateApplicationException;
+use App\Exceptions\InvalidStatusTransitionException;
+use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CandidateProfile;
 use App\Models\JobListing;
+use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 class ApplicationService
 {
+    private const TRANSITIONS = [
+        'submitted' => ['reviewing', 'rejected'],
+        'reviewing' => ['interview', 'accepted', 'rejected'],
+        'interview' => ['accepted', 'rejected'],
+        'accepted' => [],
+        'rejected' => [],
+        'withdrawn' => [],
+    ];
+
+    private const COMPANY_SETTABLE = ['reviewing', 'interview', 'accepted', 'rejected'];
+
     public function apply(CandidateProfile $profile, JobListing $job, ?string $coverLetter): Application
     {
         try {
@@ -21,7 +37,41 @@ class ApplicationService
 
             return $application;
         } catch (UniqueConstraintViolationException) {
-            throw new \App\Exceptions\DuplicateApplicationException();
+            throw new DuplicateApplicationException();
         }
+    }
+
+    public function changeStatus(Application $application, ApplicationStatus $new, User $causer): Application
+    {
+        if (! in_array($new->value, self::COMPANY_SETTABLE, true)) {
+            throw new InvalidStatusTransitionException('لا يمكن للشركة تعيين هذه الحالة.');
+        }
+
+        $current = $application->status->value;
+        $allowed = self::TRANSITIONS[$current] ?? [];
+
+        if ($new->value === $current) {
+            return $application;
+        }
+
+        if (! in_array($new->value, $allowed, true)) {
+            throw new InvalidStatusTransitionException('لا يمكن الانتقال من هذه الحالة إلى الحالة المطلوبة.');
+        }
+
+        DB::transaction(function () use ($application, $new, $current, $causer) {
+            $application->status = $new;
+            $application->save();
+
+            ActivityLog::create([
+                'causer_id'   => $causer->id,
+                'subject_type' => Application::class,
+                'subject_id'   => $application->id,
+                'event'        => 'status_changed',
+                'old_values'   => ['status' => $current],
+                'new_values'   => ['status' => $new->value],
+            ]);
+        });
+
+        return $application;
     }
 }
