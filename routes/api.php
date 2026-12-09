@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\SkillController as AdminSkillController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Candidate\ApplicationController;
 use App\Http\Controllers\Candidate\CandidateProfileController;
 use App\Http\Controllers\Candidate\CandidateSkillController;
 use App\Http\Controllers\Company\CompanyController;
@@ -41,6 +42,10 @@ Route::prefix('v1')->group(function () {
         Route::get('candidate/skills', [CandidateSkillController::class, 'index']);
         Route::post('candidate/skills', [CandidateSkillController::class, 'store']);
         Route::delete('candidate/skills/{skill}', [CandidateSkillController::class, 'destroy']);
+        Route::get('candidate/applications', [ApplicationController::class, 'index']);
+        Route::get('candidate/applications/{application}', [ApplicationController::class, 'show']);
+        Route::post('jobs/{slug}/applications', [ApplicationController::class, 'store'])
+            ->middleware('throttle:applications');
     });
 
     Route::middleware(['auth:sanctum', 'role:company'])->group(function () {

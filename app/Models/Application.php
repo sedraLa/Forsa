@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Application extends Model
 {
     protected $fillable = [
-        'job_listing_id',
-        'candidate_profile_id',
-        'status',
         'cover_letter',
     ];
 
