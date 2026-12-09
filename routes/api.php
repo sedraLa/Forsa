@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
-    Route::get('jobs', [PublicJobController::class, 'index']);
-    Route::get('jobs/{slug}', [PublicJobController::class, 'show']);
+    Route::get('jobs', [PublicJobController::class, 'index'])->middleware('throttle:public-jobs');
+    Route::get('jobs/{slug}', [PublicJobController::class, 'show'])->middleware('throttle:public-jobs');
 
     Route::prefix('auth')->group(function () {
-        Route::post('register', [AuthController::class, 'register']);
-        Route::post('login', [AuthController::class, 'login']);
+        Route::post('register', [AuthController::class, 'register'])->middleware('throttle:register');
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
 
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
@@ -30,9 +30,9 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
-        Route::post('skills', [AdminSkillController::class, 'store']);
-        Route::put('skills/{skill}', [AdminSkillController::class, 'update']);
-        Route::delete('skills/{skill}', [AdminSkillController::class, 'destroy']);
+        Route::post('skills', [AdminSkillController::class, 'store'])->middleware('throttle:admin');
+        Route::put('skills/{skill}', [AdminSkillController::class, 'update'])->middleware('throttle:admin');
+        Route::delete('skills/{skill}', [AdminSkillController::class, 'destroy'])->middleware('throttle:admin');
     });
 
     Route::middleware(['auth:sanctum', 'role:candidate'])->group(function () {
