@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Candidate\ApplicationController;
 use App\Http\Controllers\Candidate\CandidateProfileController;
 use App\Http\Controllers\Candidate\CandidateSkillController;
+use App\Http\Controllers\Candidate\CvController;
 use App\Http\Controllers\Company\CompanyApplicationController;
 use App\Http\Controllers\Company\CompanyController;
 use App\Http\Controllers\Company\JobListingController;
@@ -29,6 +30,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('skills', [SkillListController::class, 'index']);
+        Route::get('candidate/cv', [CvController::class, 'download']);
     });
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
@@ -46,6 +48,7 @@ Route::prefix('v1')->group(function () {
         Route::get('candidate/applications', [ApplicationController::class, 'index']);
         Route::get('candidate/applications/{application}', [ApplicationController::class, 'show']);
         Route::patch('candidate/applications/{application}/withdraw', [ApplicationController::class, 'withdraw']);
+        Route::post('candidate/cv', [CvController::class, 'upload']);
         Route::post('jobs/{slug}/applications', [ApplicationController::class, 'store'])
             ->middleware('throttle:applications');
     });

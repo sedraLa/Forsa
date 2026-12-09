@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\FileScannerInterface;
 use App\Models\JobListing;
 use App\Observers\JobListingObserver;
+use App\Services\PdfFileScanner;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -13,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(FileScannerInterface::class, PdfFileScanner::class);
     }
 
     public function boot(): void
