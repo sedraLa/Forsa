@@ -16,6 +16,7 @@ class JobCache
 
     public static function invalidate(): void
     {
+        Cache::add(self::VERSION, 1);
         Cache::increment(self::VERSION);
     }
 

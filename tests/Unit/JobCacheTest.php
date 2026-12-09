@@ -21,18 +21,19 @@ class JobCacheTest extends TestCase
 
     public function test_invalidate_increments_version(): void
     {
-        Cache::put(JobCache::VERSION, 5);
+        $this->assertEquals(1, JobCache::version());
         JobCache::invalidate();
-        $this->assertEquals(6, JobCache::version());
+        $this->assertEquals(2, JobCache::version());
     }
 
     public function test_multiple_invalidations_increment_sequentially(): void
     {
-        Cache::put(JobCache::VERSION, 10);
         JobCache::invalidate();
+        $this->assertEquals(2, JobCache::version());
         JobCache::invalidate();
+        $this->assertEquals(3, JobCache::version());
         JobCache::invalidate();
-        $this->assertEquals(13, JobCache::version());
+        $this->assertEquals(4, JobCache::version());
     }
 
     public function test_listing_key_includes_version(): void
@@ -43,7 +44,6 @@ class JobCacheTest extends TestCase
 
     public function test_listing_key_changes_after_invalidation(): void
     {
-        Cache::put(JobCache::VERSION, 3);
         $before = JobCache::listingKey([]);
         JobCache::invalidate();
         $after = JobCache::listingKey([]);
@@ -80,7 +80,6 @@ class JobCacheTest extends TestCase
 
     public function test_detail_key_changes_after_invalidation(): void
     {
-        Cache::put(JobCache::VERSION, 3);
         $before = JobCache::detailKey('php-developer');
         JobCache::invalidate();
         $after = JobCache::detailKey('php-developer');
