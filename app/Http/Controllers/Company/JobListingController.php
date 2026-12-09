@@ -11,6 +11,7 @@ use App\Http\Resources\JobListingResource;
 use App\Models\Company;
 use App\Models\JobListing;
 use App\Scopes\PublicJobScope;
+use App\Services\JobCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -183,6 +184,7 @@ class JobListingController extends Controller
         }
 
         $job->skills()->sync($request->input('skills', []));
+        JobCache::invalidate();
         $job->load('skills');
 
         return response()->json([
