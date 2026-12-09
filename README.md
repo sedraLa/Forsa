@@ -1,58 +1,240 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Forsa Job Board API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A RESTful API for a job board platform built with Laravel 12. Candidates browse and apply for jobs, companies post and manage listings, and admins manage platform skills.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Sanctum token authentication with role-based access control
+- Public job search with filters, pagination, and response caching
+- Candidate profiles, skills, CV upload, and job applications
+- Company management with job listing lifecycle (draft → published → closed)
+- Application status workflow with activity logging
+- Queued events and database notifications
+- PDF CV scanning and protected download with access control
+- Artisan commands and scheduled tasks
+- Security headers on all responses
+- Rate limiting on auth, public, and admin endpoints
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Technology Stack
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Component | Version |
+|---|---|
+| PHP | ^8.3 |
+| Laravel | ^13.17 (Laravel 12 API) |
+| MySQL | 8.x |
+| Redis | 7.x (queue and cache) |
+| Predis | ^3.8 |
+| Laravel Sanctum | ^4.5 |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Requirements
 
-## Agentic Development
+- PHP 8.3+ with extensions: `pdo_mysql`, `json`, `mbstring`, `openssl`, `fileinfo`
+- Composer
+- MySQL 8+
+- Redis 7+
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
+
+## Installation
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone <repository-url> forsa
+cd forsa
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Environment Setup
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Edit `.env` with your local values:
 
-## Code of Conduct
+```dotenv
+APP_NAME=Forsa
+APP_URL=http://localhost:8000
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=forsa
+DB_USERNAME=root
+DB_PASSWORD=
 
-## Security Vulnerabilities
+QUEUE_CONNECTION=redis
+CACHE_STORE=redis
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+REDIS_CLIENT=predis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+
+FILESYSTEM_DISK=local
+```
+
+---
+
+## Database Setup
+
+```bash
+php artisan migrate
+```
+
+To seed initial data (optional):
+
+```bash
+php artisan db:seed
+```
+
+---
+
+## Running the Application
+
+```bash
+php artisan serve
+```
+
+The API is available at `http://localhost:8000/api/v1`.
+
+---
+
+## Running the Queue Worker
+
+```bash
+php artisan queue:work
+```
+
+Notifications and event listeners are queued. The worker must be running to process them.
+
+> **Note:** Redis must be running. If Redis is unavailable at runtime, change `QUEUE_CONNECTION=sync` and `CACHE_STORE=array` in `.env` for local development without Redis.
+
+---
+
+## Scheduler Setup
+
+Register the scheduler cron on the server:
+
+```
+* * * * * cd /path/to/forsa && php artisan schedule:run >> /dev/null 2>&1
+```
+
+During local development:
+
+```bash
+php artisan schedule:work
+```
+
+---
+
+## Artisan Commands
+
+| Command | Description |
+|---|---|
+| `php artisan jobs:expire` | Marks published jobs with past deadlines as expired |
+| `php artisan companies:weekly-summary` | Sends weekly application summaries to company members |
+
+---
+
+## Authentication
+
+The API uses Laravel Sanctum token authentication.
+
+**Register** (candidates only):
+
+```
+POST /api/v1/auth/register
+```
+
+**Login:**
+
+```
+POST /api/v1/auth/login
+```
+
+Returns a bearer token. Include it in subsequent requests:
+
+```
+Authorization: Bearer <token>
+```
+
+---
+
+## Roles and Permissions
+
+| Role | Capabilities |
+|---|---|
+| `candidate` | Profile, skills, CV, job applications |
+| `company` | Company profile, job listings, application management |
+| `admin` | Skill management |
+
+Registration always assigns the `candidate` role. Company and admin accounts are created separately.
+
+---
+
+## Running Tests
+
+```bash
+php artisan test
+```
+
+The test suite uses a dedicated MySQL database (`forsa_test`). Configure it in `phpunit.xml`. Tests do not require Redis — the test environment uses the `sync` queue and `array` cache.
+
+**Last verified result:** 201 tests, 494 assertions, all passing.
+
+---
+
+## Code Coverage
+
+Coverage measurement requires Xdebug or PCOV. Neither is available in the current environment. To enable:
+
+```bash
+# Install PCOV (Linux/WSL)
+pecl install pcov
+# Then run:
+php artisan test --coverage --min=75
+```
+
+---
+
+## Project Structure
+
+```
+app/
+  Console/Commands/     Artisan commands
+  Contracts/            Interfaces (FileScannerInterface)
+  Enums/                Backed string enums
+  Events/               ApplicationCreated, ApplicationStatusChanged
+  Exceptions/           Custom exceptions
+  Http/
+    Controllers/        Route controllers (grouped by role)
+    Middleware/         CheckRole, SecurityHeaders
+    Requests/           Form request validation
+    Resources/          API resources
+  Listeners/            Event listeners
+  Models/               Eloquent models
+  Notifications/        Database notifications
+  Observers/            JobListingObserver
+  Providers/            AppServiceProvider
+  Scopes/               PublicJobScope
+  Services/             ApplicationService, JobCache, PdfFileScanner
+database/
+  migrations/
+routes/
+  api.php               All API routes
+  console.php           Artisan route commands
+tests/
+  Feature/              HTTP integration tests
+  Unit/                 Service and logic unit tests
+```
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT
