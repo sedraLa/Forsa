@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('candidate/skills/{skill}', [CandidateSkillController::class, 'destroy']);
         Route::get('candidate/applications', [ApplicationController::class, 'index']);
         Route::get('candidate/applications/{application}', [ApplicationController::class, 'show']);
+        Route::patch('candidate/applications/{application}/withdraw', [ApplicationController::class, 'withdraw']);
         Route::post('jobs/{slug}/applications', [ApplicationController::class, 'store'])
             ->middleware('throttle:applications');
     });

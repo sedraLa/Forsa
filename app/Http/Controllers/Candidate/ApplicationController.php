@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Candidate;
 
 use App\Exceptions\DuplicateApplicationException;
+use App\Exceptions\InvalidStatusTransitionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreApplicationRequest;
 use App\Http\Resources\ApplicationResource;
@@ -76,6 +77,30 @@ class ApplicationController extends Controller
         $application->load('jobListing.company', 'jobListing.skills');
 
         return response()->json([
+            'application' => new ApplicationResource($application),
+        ]);
+    }
+
+    public function withdraw(Application $application): JsonResponse
+    {
+        $profile = Auth::user()->candidateProfile;
+
+        if (! $profile || $application->candidate_profile_id !== $profile->id) {
+            return response()->json([
+                'message' => 'لا يمكنك الوصول إلى هذا الطلب.',
+            ], 403);
+        }
+
+        try {
+            $application = $this->service->withdraw($application, Auth::user());
+        } catch (InvalidStatusTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $application->load('jobListing.company', 'jobListing.skills');
+
+        return response()->json([
+            'message'     => 'تم سحب طلبك بنجاح.',
             'application' => new ApplicationResource($application),
         ]);
     }

@@ -58,12 +58,30 @@ class ApplicationService
             throw new InvalidStatusTransitionException('لا يمكن الانتقال من هذه الحالة إلى الحالة المطلوبة.');
         }
 
+        return $this->saveWithLog($application, $new, $causer);
+    }
+
+    public function withdraw(Application $application, User $causer): Application
+    {
+        $withdrawable = ['submitted', 'reviewing', 'interview'];
+
+        if (! in_array($application->status->value, $withdrawable, true)) {
+            throw new InvalidStatusTransitionException('لا يمكن سحب هذا الطلب في حالته الحالية.');
+        }
+
+        return $this->saveWithLog($application, ApplicationStatus::Withdrawn, $causer);
+    }
+
+    private function saveWithLog(Application $application, ApplicationStatus $new, User $causer): Application
+    {
+        $current = $application->status->value;
+
         DB::transaction(function () use ($application, $new, $current, $causer) {
             $application->status = $new;
             $application->save();
 
             ActivityLog::create([
-                'causer_id'   => $causer->id,
+                'causer_id'    => $causer->id,
                 'subject_type' => Application::class,
                 'subject_id'   => $application->id,
                 'event'        => 'status_changed',
